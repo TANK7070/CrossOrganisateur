@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SmartCross - Organisateur v2.031</title>
+<title>SmartCross - Organisateur v2.033</title>
 <link rel="icon" type="image/x-icon" href="https://taoufikeps.wordpress.com/wp-content/uploads/2026/10/smartcrossico.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,13 +89,14 @@ main { padding:20px 24px; max-width:1150px; margin:0 auto; }
   background: #fff;
   display: grid;
   grid-template-columns: 1fr 140px 230px;
-  grid-template-rows: auto auto auto auto 1fr;
+  grid-template-rows: auto auto auto auto 1fr auto;
   grid-template-areas:
     "titre titre ville"
     "etab  etab  annee"
     "nom   sexe  souscat"
     "categ categ vide"
-    "num   num   qr";
+    "num   num   qr"
+    "bas   bas   bas";
   font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
   overflow: hidden;
 }
@@ -175,6 +176,19 @@ main { padding:20px 24px; max-width:1150px; margin:0 auto; }
   display: flex; align-items: center; justify-content: center;
   padding: 10px;
 }
+/* --- L6 : bas-dossard détachable (même n° + QR), ligne de découpe pointillée --- */
+.pdf-card .bas {
+  grid-area: bas;
+  border-right: none; border-bottom: none;
+  border-top: 2px dashed #374151;
+  display: flex; align-items: center; justify-content: flex-end; gap: 22px;
+  padding: 6px 14px; position: relative;
+}
+.pdf-card .bas .ciseaux { position:absolute; left:6px; top:-13px; font-size:16px; background:#fff; line-height:1; padding:0 3px; }
+.pdf-card .bas .bas-num { font-size:72px; font-weight:900; color:#111827; line-height:1; letter-spacing:-2px; }
+.pdf-card .bas .bas-info { flex:none; max-width:340px; text-align:center; font-size:14px; font-weight:700; line-height:1.3; color:#6b7280; }
+.pdf-card .bas .bas-info b { font-size:21px; font-weight:800; color:#111827; display:block; overflow-wrap:anywhere; }
+.pdf-card .bas .bas-qr { width:100px; height:100px; flex:none; }
 .pdf-card .etab { font-size:13px; color:#555; }
 .pdf-card .tag { font-size:13px; font-weight:700; color:#92400e; }
 #toast { position:fixed; bottom:20px; right:20px; background:#111827; color:#fff; padding:10px 16px; border-radius:8px; font-size:.9em; opacity:0; pointer-events:none; transition:opacity .25s; z-index:999; }
@@ -188,8 +202,13 @@ main { padding:20px 24px; max-width:1150px; margin:0 auto; }
 @media (max-width:640px) { main { padding:14px; } header { padding:12px 14px; } nav { padding:6px 14px 0; } }
 
 /* ===== SAUVEGARDE ===== */
+#token-timer { display:none; font-size:.8em; font-weight:600; margin:2px 0 4px; padding:2px 10px; border-radius:999px; background:rgba(255,255,255,.18); width:fit-content; margin-left:auto; cursor:default; font-variant-numeric:tabular-nums; }
+#token-timer.bas { background:#f59e0b; color:#111; cursor:pointer; }
+#token-timer.critique { background:#dc2626; color:#fff; cursor:pointer; animation:pulse-save 1.4s infinite; }
+#token-timer.expire { background:#dc2626; color:#fff; cursor:pointer; }
 #btn-save { background:#059669; }
 #btn-save.dirty { background:#f59e0b; color:#111; animation:pulse-save 1.4s infinite; }
+#btn-save.token-bas { background:#dc2626; color:#fff; animation:pulse-save 1.4s infinite; }
 @keyframes pulse-save { 0%,100% { box-shadow:0 0 0 0 rgba(245,158,11,.7); } 50% { box-shadow:0 0 0 7px rgba(245,158,11,0); } }
 #save-status { font-size:.82em; margin-left:6px; }
 #save-banner { display:none; position:sticky; top:0; z-index:60; background:#fef3c7; border-bottom:2px solid #f59e0b; color:#92400e; padding:9px 24px; font-size:.9em; font-weight:600; }
@@ -318,6 +337,7 @@ th.sortable.desc::after { content:'▼'; opacity:1; color:#2563eb; }
   <div style="text-align:right;">
     <div id="course-name-display" style="font-weight:600;"></div>
     <div id="google-user" style="font-size:.85em;margin:4px 0;">🔒 Non connecté au Drive</div>
+    <div id="token-timer" onclick="renouvelerSession()" style="display:none;"></div>
     <div style="margin:4px 0;"><button onclick="sauvegarderOrganisateur()" id="btn-save" title="Ctrl+S">💾 Sauvegarder</button><span id="save-status"></span><div id="last-save-info" style="font-size:.78em;color:#9ca3af;margin-top:2px;"></div></div>
     <button onclick="connexionGoogle()" id="btn-google">🔐 Se connecter avec Google</button>
     <button onclick="deconnexionGoogle()" id="btn-logout" style="display:none;">🚪 Déconnecter</button>
@@ -449,7 +469,7 @@ th.sortable.desc::after { content:'▼'; opacity:1; color:#2563eb; }
 <section id="sec-dossards" class="section">
   <div class="card">
     <h2>Génération des dossards</h2>
-    <p class="hint">Chaque dossard : n°, nom, établissement, course, mention Élite, et QR code (Scanné à l'arrivée). PDF A4, 2 dossards par page.</p>
+    <p class="hint">Chaque dossard : n°, nom, établissement, course, mention Élite, et QR code (scanné à l'arrivée), avec son bas-dossard détachable (même n° + QR) sous la ligne pointillée. PDF A4, 2 dossards par page.</p>
     <div class="row">
       <button onclick="renderDossardPreview()">🔄 Actualiser l'aperçu</button>
       <button class="go" onclick="generateDossardsPDF()">📄 Générer le PDF de tous les dossards</button>
@@ -653,7 +673,7 @@ if (isDirty()) dirtySince = DB.majLe;
 function majIndicateurSauvegarde() {
   const btn = document.getElementById('btn-save'), st = document.getElementById('save-status'), bn = document.getElementById('save-banner');
   if (!btn) return;
-  if (monRole === 'arrivee') { bn.style.display = 'none'; majIndicateurArrivees(); document.title = (isDirty() ? '● ' : '') + 'SmartCross - Organisateur v2.031'; return; }
+  if (monRole === 'arrivee') { bn.style.display = 'none'; majIndicateurArrivees(); document.title = (isDirty() ? '● ' : '') + 'SmartCross - Organisateur v2.033'; return; }
   const dirty = isDirty();
   btn.classList.toggle('dirty', dirty);
   const sy = getSync();
@@ -667,7 +687,7 @@ function majIndicateurSauvegarde() {
     bn.innerHTML = `⚠️ Modifications non sauvegardées depuis ${min} min <button onclick="sauvegarderOrganisateur()">💾 Sauvegarder maintenant</button>`;
     bn.style.display = 'block';
   } else bn.style.display = 'none';
-  document.title = (dirty ? '● ' : '') + 'SmartCross - Organisateur v2.031';
+  document.title = (dirty ? '● ' : '') + 'SmartCross - Organisateur v2.033';
 }
 setInterval(majIndicateurSauvegarde, 30000);
 window.addEventListener('beforeunload', e => { if (!quitterSansAlerte && isDirty()) { e.preventDefault(); e.returnValue = ''; } });
@@ -749,6 +769,8 @@ const DRIVE_FOLDER_ID = '1BLphnNEO3SOoYMvtUD__Mrbtv_-NdhkS';
 // (un seul fichier modifiable par tous les organisateurs, même créé par un autre compte)
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
 let driveToken = null;
+let driveTokenExp = 0;      // instant (ms) d'expiration du jeton Google (marge de 60 s déjà retirée)
+let jetonAlerte5 = false;   // toast d'avertissement déjà affiché pour ce jeton
 let userEmail = '', userName = '';
 
 function driveStatus(elId, msg, ok) {
@@ -764,9 +786,11 @@ function driveAuth() {
       callback: r => {
         if (r.error) return reject(new Error(r.error));
         driveToken = r.access_token;
-        sessionStorage.setItem('sc_org_drive_token_v2', JSON.stringify({ t: driveToken, exp: Date.now() + 3300 * 1000 }));
+        driveTokenExp = Date.now() + ((Number(r.expires_in) || 3600) - 60) * 1000;
+        jetonAlerte5 = false;
+        sessionStorage.setItem('sc_org_drive_token_v2', JSON.stringify({ t: driveToken, exp: driveTokenExp }));
         afficherUtilisateur();
-        setTimeout(() => driveToken = null, 3300 * 1000);
+        tickJeton();
         resolve(driveToken);
       }
     }).requestAccessToken();
@@ -774,10 +798,47 @@ function driveAuth() {
 }
 async function driveFetch(url, opts) {
   const r = await fetch(url, { ...opts, headers: { ...(opts && opts.headers), Authorization: 'Bearer ' + driveToken } });
-  if (r.status === 401) { driveToken = null; sessionStorage.removeItem('sc_org_drive_token_v2'); }
+  if (r.status === 401) { driveToken = null; driveTokenExp = 0; sessionStorage.removeItem('sc_org_drive_token_v2'); tickJeton(); }
   if (!r.ok) throw new Error('Drive ' + r.status + ' : ' + (await r.text()).slice(0, 150));
   return r.json();
 }
+/* ===== Indicateur de session Google (temps restant du jeton) ===== */
+function tickJeton() {
+  const el = document.getElementById('token-timer'), btn = document.getElementById('btn-save');
+  if (!el) return;
+  if (driveToken && driveTokenExp && Date.now() >= driveTokenExp) { // expiré : on libère le jeton
+    driveToken = null; try { sessionStorage.removeItem('sc_org_drive_token_v2'); } catch (e) {}
+  }
+  const connecte = !!driveToken, restant = driveTokenExp - Date.now();
+  if (!connecte && !driveTokenExp) { el.style.display = 'none'; if (btn) btn.classList.remove('token-bas'); return; }
+  el.style.display = 'block';
+  const modif = typeof isDirty === 'function' && isDirty();
+  if (!connecte) {
+    el.className = 'expire'; el.textContent = '⏱ Session Google expirée — cliquer pour renouveler';
+    el.title = 'Un clic pour se reconnecter sans recharger la page';
+    if (btn) btn.classList.toggle('token-bas', modif);
+    return;
+  }
+  const s = Math.max(0, Math.floor(restant / 1000)), mm = Math.floor(s / 60), ss = String(s % 60).padStart(2, '0');
+  el.textContent = '⏱ Session Google : ' + mm + ':' + ss;
+  el.className = s <= 120 ? 'critique' : s <= 600 ? 'bas' : '';
+  el.title = s <= 600 ? 'Cliquer pour renouveler la session maintenant' : 'Temps restant avant expiration de la connexion Google';
+  if (btn) btn.classList.toggle('token-bas', s <= 600 && modif);
+  if (s <= 300 && modif && !jetonAlerte5) {
+    jetonAlerte5 = true; showToast('⚠️ La session Google expire dans moins de 5 min : sauvegardez !');
+  }
+}
+async function renouvelerSession() {
+  const el = document.getElementById('token-timer');
+  if (el && !el.classList.contains('bas') && !el.classList.contains('critique') && !el.classList.contains('expire')) return;
+  const ancien = driveToken, ancienExp = driveTokenExp;
+  driveToken = null;
+  try { await driveAuth(); showToast('✅ Session Google renouvelée'); }
+  catch (e) { if (ancien && ancienExp > Date.now()) { driveToken = ancien; driveTokenExp = ancienExp; } showToast('⚠️ Renouvellement impossible : ' + (e.message || e)); }
+  tickJeton();
+}
+setInterval(tickJeton, 1000);
+
 async function afficherUtilisateur() {
   document.getElementById('btn-google').style.display = 'none';
   document.getElementById('btn-logout').style.display = '';
@@ -1328,7 +1389,7 @@ async function publierConfigSurDrive() {
   try {
     const saved = JSON.parse(sessionStorage.getItem('sc_org_drive_token_v2') || 'null');
     if (saved && saved.exp > Date.now()) {
-      driveToken = saved.t;
+      driveToken = saved.t; driveTokenExp = saved.exp; jetonAlerte5 = false; tickJeton();
       Progress.show('Reprise de session…');
       Progress.indeterminate('🔐 Reconnexion au Drive…');
       await afficherUtilisateur();
@@ -1793,10 +1854,20 @@ async function generateDossardsPDF() {
         <div class="categorie">${cat ? escapeHtml(cat.nom) : ''}</div>
         <div class="vide"></div>
         <div class="num">${c.dossard}</div>
-        <div class="qr-col"><div id="pq-${k}"></div></div>`;
+        <div class="qr-col"><div id="pq-${k}"></div></div>
+        <div class="bas">
+          <span class="ciseaux">✂</span>
+          <div class="bas-num">${c.dossard}</div>
+          <div class="bas-info"><b>${escapeHtml(c.nomComplet)}</b>${escapeHtml(c.etablissement || '')}${cat ? ' · ' + escapeHtml(cat.nom) : ''}</div>
+          <div class="bas-qr" id="pb-${k}"></div>
+        </div>`;
       page.appendChild(card);
       new QRCode(card.querySelector('#pq-' + k), {
         text: String(c.dossard), width: 180, height: 180,
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      new QRCode(card.querySelector('#pb-' + k), {
+        text: String(c.dossard), width: 100, height: 100,
         correctLevel: QRCode.CorrectLevel.M
       });
     });
